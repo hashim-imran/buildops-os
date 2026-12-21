@@ -1,0 +1,388 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  OPERATOR
+}
+
+model Company {
+  id             String          @id @default(cuid())
+  name           String
+  timezone       String          @default("America/Toronto")
+  currency       String          @default("USD")
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  users          User[]
+  projects       Project[]
+  tasks          Task[]
+  employees      Employee[]
+  timeLogs       TimeLog[]
+  leaveRequests  LeaveRequest[]
+  certifications Certification[]
+  permits        Permit[]
+  inspections    Inspection[]
+  dailyLogs          DailyLog[]
+  incidents          Incident[]
+  todos              TodoItem[]
+  scheduleEvents     ScheduleEvent[]
+  documents          SiteDocument[]
+  checklistTemplates ChecklistTemplate[]
+  formSubmissions    FormSubmission[]
+  payrollRuns        PayrollRun[]
+  projectExpenses    ProjectExpense[]
+}
+
+model User {
+  id           String    @id @default(cuid())
+  companyId    String
+  company      Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         UserRole  @default(OPERATOR)
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  sessions     Session[]
+
+  @@index([companyId])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Project {
+  id        String     @id @default(cuid())
+  companyId String
+  company   Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  code      String
+  name      String
+  location  String
+  status    String     @default("ACTIVE")
+  budgetUsd Int        @default(0)
+  spentUsd  Int        @default(0)
+  createdAt DateTime   @default(now())
+  buildings Building[]
+  tasks     Task[]
+
+  @@index([companyId])
+}
+
+model Building {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name      String
+  address   String
+  floors    Int      @default(1)
+  createdAt DateTime @default(now())
+
+  @@index([projectId])
+}
+
+model Task {
+  id                   String   @id @default(cuid())
+  companyId            String
+  company              Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  projectId            String
+  project              Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  buildingId           String
+  floor                String   @default("Floor 1")
+  workType             String   @default("OTHER")
+  title                String
+  crewName             String
+  assignedEmployeeId   String
+  assignedEmployeeName String
+  status               String   @default("OPEN")
+  targetHours          Int      @default(40)
+  workedHours          Int      @default(0)
+  budgetUsd            Int      @default(0)
+  spentUsd             Int      @default(0)
+  dueDate              String
+  floorHistory         String[] @default([])
+  createdAt            DateTime @default(now())
+
+  @@index([companyId])
+  @@index([projectId])
+}
+
+model Employee {
+  id            String   @id @default(cuid())
+  companyId     String
+  company       Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  number        String
+  name          String
+  role          String
+  crew          String
+  projectId     String
+  status        String   @default("ACTIVE")
+  clockState    String   @default("CLOCKED_OUT")
+  hourlyRateUsd Int      @default(40)
+  lastClockAt   String   @default("Not clocked in yet")
+  createdAt     DateTime @default(now())
+
+  @@index([companyId])
+}
+
+model TimeLog {
+  id             String   @id @default(cuid())
+  companyId      String
+  company        Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employeeId     String
+  employeeName   String
+  employeeNumber String
+  projectId      String
+  date           String
+  clockIn        String
+  clockOut       String?
+  breakMinutes   Int      @default(0)
+  workedHours    Float    @default(0)
+  status         String   @default("ACTIVE")
+  createdAt      DateTime @default(now())
+
+  @@index([companyId])
+  @@index([employeeId])
+}
+
+model LeaveRequest {
+  id             String   @id @default(cuid())
+  companyId      String
+  company        Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employeeId     String
+  employeeName   String
+  employeeNumber String
+  type           String
+  payLabel       String
+  startDate      String
+  endDate        String
+  reason         String
+  status         String   @default("PENDING")
+  reviewerNote   String?
+  createdAt      DateTime @default(now())
+
+  @@index([companyId])
+}
+
+model Certification {
+  id           String   @id @default(cuid())
+  companyId    String
+  company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employeeId   String
+  employeeName String
+  typeName     String
+  certNumber   String
+  expiryDate   String?
+  status       String   @default("PENDING")
+  createdAt    DateTime @default(now())
+
+  @@index([companyId])
+}
+
+model Permit {
+  id         String   @id @default(cuid())
+  companyId  String
+  company    Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  projectId  String
+  number     String
+  type       String
+  authority  String
+  expiryDate String
+  status     String   @default("ACTIVE")
+  createdAt  DateTime @default(now())
+
+  @@index([companyId])
+}
+
+model Inspection {
+  id            String   @id @default(cuid())
+  companyId     String
+  company       Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  projectId     String
+  title         String
+  scheduledDate String
+  inspector     String
+  status        String   @default("SCHEDULED")
+  outcomeNote   String?
+  createdAt     DateTime @default(now())
+
+  @@index([companyId])
+}
+
+model DailyLog {
+  id        String   @id @default(cuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  projectId String
+  date      String
+  weather   String
+  headcount Int      @default(0)
+  summary   String
+  author    String
+  createdAt DateTime @default(now())
+
+  @@index([companyId])
+}
+
+model Incident {
+  id         String   @id @default(cuid())
+  companyId  String
+  company    Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  projectId  String
+  title      String
+  category   String
+  severity   String
+  status     String   @default("OPEN")
+  reportedAt String
+  reportedBy String
+  createdAt  DateTime @default(now())
+
+  @@index([companyId])
+}
+
+model TodoItem {
+  id        String   @id @default(cuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  projectId String
+  title     String
+  assignee  String
+  priority  String   @default("MEDIUM")
+  dueDate   String
+  completed Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([companyId])
+}
+
+model ScheduleEvent {
+  id        String   @id @default(cuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  projectId String
+  title     String
+  crewName  String
+  date      String
+  startTime String
+  endTime   String
+  type      String   @default("SHIFT")
+  notes     String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([companyId])
+}
+
+model SiteDocument {
+  id         String   @id @default(cuid())
+  companyId  String
+  company    Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  projectId  String
+  title      String
+  category   String   @default("BLUEPRINT")
+  version    String   @default("v1.0")
+  uploadedBy String
+  uploadedAt String
+  fileUrl    String   @default("")
+  notes      String   @default("")
+  createdAt  DateTime @default(now())
+
+  @@index([companyId])
+}
+
+model ChecklistTemplate {
+  id        String   @id @default(cuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  title     String
+  category  String   @default("SAFETY")
+  items     String[] @default([])
+  createdAt DateTime @default(now())
+
+  @@index([companyId])
+}
+
+model FormSubmission {
+  id            String   @id @default(cuid())
+  companyId     String
+  company       Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  projectId     String
+  templateId    String
+  templateTitle String
+  submittedBy   String
+  submittedAt   String
+  status        String   @default("PASSED")
+  checkedCount  Int      @default(0)
+  totalCount    Int      @default(0)
+  notes         String   @default("")
+  createdAt     DateTime @default(now())
+
+  @@index([companyId])
+}
+
+model PayrollRun {
+  id            String         @id @default(cuid())
+  companyId     String
+  company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  periodStart   String
+  periodEnd     String
+  status        String         @default("DRAFT")
+  totalHours    Float          @default(0)
+  totalGrossUsd Float          @default(0)
+  totalNetUsd   Float          @default(0)
+  paidAt        String?
+  createdAt     DateTime       @default(now())
+  entries       PayrollEntry[]
+
+  @@index([companyId])
+}
+
+model PayrollEntry {
+  id             String     @id @default(cuid())
+  payrollRunId   String
+  payrollRun     PayrollRun @relation(fields: [payrollRunId], references: [id], onDelete: Cascade)
+  employeeId     String
+  employeeName   String
+  employeeNumber String
+  hourlyRateUsd  Float      @default(40)
+  regularHours   Float      @default(0)
+  overtimeHours  Float      @default(0)
+  paidLeaveHours Float      @default(0)
+  bonusUsd       Float      @default(0)
+  deductionsUsd  Float      @default(0)
+  grossPayUsd    Float      @default(0)
+  netPayUsd      Float      @default(0)
+  createdAt      DateTime   @default(now())
+
+  @@index([payrollRunId])
+}
+
+model ProjectExpense {
+  id          String   @id @default(cuid())
+  companyId   String
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  projectId   String
+  category    String   @default("MATERIAL")
+  description String
+  amountUsd   Float    @default(0)
+  date        String
+  createdAt   DateTime @default(now())
+
+  @@index([companyId])
+  @@index([projectId])
+}
