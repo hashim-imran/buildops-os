@@ -2,6 +2,8 @@
 
 A full-stack construction operations, crew time-tracking, payroll, and project profitability SaaS built with **Next.js (App Router)**, **React**, **TypeScript**, **Tailwind CSS**, and **PostgreSQL (Prisma ORM)**.
 
+**Live Demo:** [https://buildops-os.vercel.app](https://buildops-os.vercel.app)
+
 > **Security Note:** Authentication is enabled by default (`scrypt` salted password hashing, `httpOnly` session cookies, sliding-window login rate limiting, and `401` API guards). No credentials or `.env` files are committed to this repository.
 
 ## Key Features
